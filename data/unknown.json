@@ -1,0 +1,5 @@
+{
+  "items": [
+    {"ip": "9.9.9.9", "port": 12345, "banner": "random garbage data here"}
+  ]
+}

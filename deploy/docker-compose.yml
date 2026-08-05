@@ -1,0 +1,88 @@
+services:
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/server.Dockerfile
+    image: banner-fingerprint/server:dev
+    container_name: bf_server
+    restart: unless-stopped
+
+    environment:
+      FP_LISTEN: ":8080"
+      FP_RULES_PATH: /etc/banner-fp/rules.yaml
+      FP_MAX_BATCH: "1000"
+      FP_MAX_BODY_MB: "4"
+      GOMAXPROCS: "2"
+      GOGC: "100"
+
+    # We do NOT publish server port to the host by default; inter-container
+    # access uses the service name `server`. Uncomment the next line to expose
+    # locally for debugging.
+    # ports:
+    #   - "127.0.0.1:8080:8080"
+
+    expose:
+      - "8080"
+
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    mem_limit: 256m
+    cpus: "1.0"
+
+    healthcheck:
+      test: ["CMD", "/server", "--healthcheck"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+    networks:
+      - fp_net
+
+  client:
+    build:
+      context: ..
+      dockerfile: deploy/client.Dockerfile
+    image: banner-fingerprint/client:dev
+    container_name: bf_client
+    depends_on:
+      server:
+        condition: service_healthy
+
+    environment:
+      FP_SERVER_URL: "http://server:8080"
+      FP_INPUT_FILE: "/data/sample.json"
+
+    volumes:
+      - ../data:/data:ro
+
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 128
+    mem_limit: 128m
+    cpus: "0.5"
+
+    # Client runs once and exits; we use `restart: no` plus `profiles` to make
+    # it explicit that this is a one-shot service.
+    profiles: ["all"]
+
+    networks:
+      - fp_net
+
+networks:
+  fp_net:
+    driver: bridge
+    name: banner_fp_net

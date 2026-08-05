@@ -1,0 +1,20 @@
+# Build artifacts
+bin/
+*.exe
+*.test
+*.out
+
+# Local data
+data/*.local.json
+
+# IDE
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# OS
+Thumbs.db
+
+# Logs
+*.log

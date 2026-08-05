@@ -1,0 +1,17 @@
+# Exclude everything not needed for the build context
+.git
+.gitignore
+.github
+.vscode
+.idea
+docs
+data/sample.json
+deploy/compose.override.yml
+*.md
+!configs/*.md
+README.md
+Dockerfile*
+deploy/
+Makefile
+bin/
+*.log

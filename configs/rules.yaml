@@ -1,0 +1,122 @@
+# Banner fingerprint rules
+# Decoupled from code: change here, no rebuild needed (server reload on restart).
+# Conventions:
+#   - Each protocol groups product rules.
+#   - `ports` is used as a fast pre-filter; rules still re-check banner text.
+#   - `banner_trigger` (optional) further narrows by banner prefix; if set, banner must match.
+#   - Within a rule, `version_re` (named group "ver") extracts the version. Falls back to
+#     the named "ver" group in `match`. Literal `version` is the last-resort override.
+#   - `os_hint` is an optional list of regex/hint pairs evaluated against the banner.
+#   - `confidence` is in [0,1]; first rule (highest declared confidence wins across protocols).
+
+protocols:
+  # ---- SSH ----
+  - name: SSH
+    ports: [22]
+    banner_trigger: "^SSH-2\\.0-"
+    rules:
+      - match: "(?i)OpenSSH[\\s_/\\-](?P<ver>\\S+)"
+        product: "OpenSSH"
+        os_hint:
+          - match: "(?i)Ubuntu"
+            hint: "Ubuntu"
+          - match: "(?i)Debian"
+            hint: "Debian"
+          - match: "(?i)CentOS"
+            hint: "CentOS"
+          - match: "(?i)FreeBSD"
+            hint: "FreeBSD"
+        confidence: 0.95
+      - match: "(?i)dropbear[\\s_/\\-](?P<ver>\\S+)"
+        product: "Dropbear"
+        confidence: 0.9
+
+  # ---- HTTP ----
+  - name: HTTP
+    ports: [80, 443, 8080, 8000, 8443, 8888]
+    rules:
+      - match: "(?im)^Server:\\s*nginx/(?P<ver>\\S+)"
+        product: "nginx"
+        confidence: 0.9
+      - match: "(?im)^Server:\\s*Apache/(?P<ver>[\\d\\.]+)"
+        product: "Apache"
+        confidence: 0.9
+      - match: "(?i)Jetty\\((?P<ver>[^)]+)\\)"
+        product: "Jetty"
+        confidence: 0.85
+      - match: "(?im)^Server:\\s*Tomcat/(?P<ver>[\\d\\.]+)"
+        product: "Tomcat"
+        confidence: 0.85
+      - match: "(?im)^Server:\\s*Microsoft-IIS/(?P<ver>[\\d\\.]+)"
+        product: "IIS"
+        os_hint:
+          - match: "(?i)Microsoft"
+            hint: "Windows"
+        confidence: 0.9
+      - match: "(?i)X-Powered-By:\\s*PHP/(?P<ver>[\\d\\.]+)"
+        product: "PHP"
+        confidence: 0.7
+
+  # ---- MySQL ----
+  - name: MySQL
+    ports: [3306]
+    rules:
+      - match: "(?P<ver>\\d+\\.\\d+\\.\\d+)"
+        product: "MySQL"
+        confidence: 0.9
+      - match: "(?i)MariaDB"
+        product: "MariaDB"
+        version_re: "(?P<ver>\\d+\\.\\d+\\.\\d+)"
+        confidence: 0.9
+
+  # ---- Redis ----
+  - name: Redis
+    ports: [6379]
+    rules:
+      - match: "redis_version:(?P<ver>\\S+)"
+        product: "Redis"
+        confidence: 0.9
+      - match: "^-ERR|\\+PONG|\\-PONG"
+        product: "Redis"
+        version: ""
+        confidence: 0.7
+
+  # ---- FTP ----
+  - name: FTP
+    ports: [21]
+    banner_trigger: "^220[\\s\\-]"
+    rules:
+      - match: "(?i)ProFTPD[\\s\\(]?(?P<ver>[\\d\\.]+[a-z]?)"
+        product: "ProFTPD"
+        confidence: 0.9
+      - match: "(?i)vsftpd[\\s\\(]?(?P<ver>[\\d\\.]+)"
+        product: "vsftpd"
+        confidence: 0.9
+      - match: "(?i)Pure-FTPd"
+        product: "Pure-FTPd"
+        version_re: "(?P<ver>[\\d\\.]+)"
+        confidence: 0.85
+      - match: "(?i)FileZilla Server"
+        product: "FileZilla"
+        confidence: 0.8
+
+  # ---- SMTP ----
+  - name: SMTP
+    ports: [25, 465, 587]
+    banner_trigger: "^220[\\s\\-]"
+    rules:
+      - match: "(?i)Postfix"
+        product: "Postfix"
+        confidence: 0.85
+      - match: "(?i)Exim[\\s/](?P<ver>[\\d\\.]+)"
+        product: "Exim"
+        confidence: 0.85
+
+  # ---- MongoDB ----
+  - name: MongoDB
+    ports: [27017]
+    rules:
+      - match: "(?i)MongoDB"
+        product: "MongoDB"
+        version_re: "(?P<ver>[\\d\\.]+)"
+        confidence: 0.85
